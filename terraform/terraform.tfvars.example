@@ -1,0 +1,20 @@
+# =============================================================================
+# terraform.tfvars.example — Modelo de variáveis de ambiente
+# Copie para terraform.tfvars e preencha com seus valores reais:
+#   cp terraform.tfvars.example terraform.tfvars
+# O arquivo terraform.tfvars está no .gitignore — não o commite.
+# =============================================================================
+
+aws_region        = "us-east-1"
+project_name      = "moodle-challenge"
+ec2_instance_type = "t3.micro"
+
+# Saída de: cat ~/.ssh/id_rsa.pub  (ou sua chave específica do projeto)
+ec2_public_key = "ssh-rsa AAAAB3NzaC1yc2E..."
+
+# Restrinja ao seu IP — evite 0.0.0.0/0 em produção
+ssh_allowed_cidr = "SEU_IP/32"
+
+db_username = "moodle"
+db_password = "SenhaForte#2024!"
+db_name     = "moodle"
