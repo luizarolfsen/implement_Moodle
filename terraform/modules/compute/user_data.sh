@@ -37,26 +37,68 @@ MOODLE_PASSWORD=Admin1234!
 MOODLE_SITE_NAME=Moodle Challenge
 EOF
 
+echo "=== Criando Dockerfile ==="
+cat > Dockerfile <<'DOCKERFILE'
+FROM php:8.1-apache
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    pkg-config libonig-dev libzip-dev libicu-dev libpq-dev \
+    libpng-dev libjpeg-dev libsodium-dev libxml2-dev \
+    libcurl4-openssl-dev curl unzip git \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN docker-php-ext-configure gd --with-jpeg
+
+RUN docker-php-ext-install \
+    mbstring curl zip simplexml intl \
+    pdo_pgsql pgsql gd opcache sodium
+
+RUN { \
+    echo 'max_input_vars=5000'; \
+    echo 'post_max_size=128M'; \
+    echo 'upload_max_filesize=128M'; \
+    echo 'memory_limit=256M'; \
+    echo 'max_execution_time=300'; \
+} > /usr/local/etc/php/conf.d/moodle-recommended.ini
+
+RUN curl -fsSL \
+    "https://download.moodle.org/download.php/direct/stable401/moodle-latest-401.tgz" \
+    -o /tmp/moodle.tgz \
+    && tar -xzf /tmp/moodle.tgz -C /tmp \
+    && cp -r /tmp/moodle/. /var/www/html/ \
+    && rm -rf /tmp/moodle.tgz /tmp/moodle \
+    && chown -R www-data:www-data /var/www/html
+
+RUN mkdir -p /var/moodledata \
+    && chown -R www-data:www-data /var/moodledata \
+    && chmod 0770 /var/moodledata
+
+RUN ln -s /var/moodledata /var/www/moodledata
+RUN a2enmod rewrite
+
+EXPOSE 80
+DOCKERFILE
+
 echo "=== Criando docker-compose.yml ==="
 cat > docker-compose.yml <<'COMPOSE'
 services:
   moodle:
-    image: bitnami/moodle:4
+    build: .
     restart: unless-stopped
     ports:
-      - "80:8080"
+      - "80:80"
     env_file:
       - .env
     volumes:
-      - moodle_data:/bitnami/moodle
-      - moodle_www:/bitnami/moodledata
+      - moodle_data:/var/www/html
+      - moodle_www:/var/moodledata
 
 volumes:
   moodle_data:
   moodle_www:
 COMPOSE
 
-echo "=== Subindo Moodle ==="
-docker compose up -d
+echo "=== Buildando e subindo Moodle ==="
+docker compose up -d --build
 
-echo "=== Concluído ==="
+echo "=== Concluido ==="
