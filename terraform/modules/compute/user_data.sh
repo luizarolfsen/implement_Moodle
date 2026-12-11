@@ -99,6 +99,14 @@ volumes:
 COMPOSE
 
 echo "=== Buildando e subindo Moodle ==="
-docker compose up -d --build
+docker build -t moodle-local .
+docker run -d \
+  --name moodle \
+  --restart unless-stopped \
+  -p 80:80 \
+  --env-file .env \
+  -v moodle_data:/var/www/html \
+  -v moodle_www:/var/moodledata \
+  moodle-local
 
 echo "=== Concluido ==="

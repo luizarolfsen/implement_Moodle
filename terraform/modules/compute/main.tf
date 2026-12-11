@@ -31,6 +31,11 @@ resource "aws_instance" "moodle" {
   key_name               = aws_key_pair.main.key_name
   iam_instance_profile   = data.aws_iam_instance_profile.lab_role.name
 
+  root_block_device {
+    volume_size = 20
+    volume_type = "gp3"
+  }
+
   user_data = templatefile("${path.module}/user_data.sh", {
     db_host     = var.rds_endpoint
     db_port     = var.rds_port
