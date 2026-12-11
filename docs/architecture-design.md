@@ -4,7 +4,7 @@
 
 A solução implanta o Moodle 4.x em uma instância EC2 (`t3.micro`) rodando Docker na AWS, conectada a um banco de dados gerenciado RDS PostgreSQL 15 (`db.t3.micro`) em subnet privada. Toda a infraestrutura é provisionada via Terraform na região `us-east-1`, respeitando as restrições do AWS Learn Lab — sem criação de IAM roles, Route 53, ACM ou CloudFront.
 
-O Moodle é executado como container Docker na EC2, usando a imagem `bitnami/moodle:4`. O script `user_data.sh` é responsável por instalar o Docker e subir o container automaticamente no primeiro boot da instância, sem necessidade de intervenção manual.
+O Moodle é executado como container Docker na EC2, construído a partir do `Dockerfile` do próprio projeto. O script `user_data.sh` é responsável por instalar o Docker, construir a imagem e subir o container automaticamente no primeiro boot da instância, sem necessidade de intervenção manual.
 
 A conexão entre o Moodle e o banco de dados ocorre pela rede interna da VPC — a EC2 acessa o RDS pela porta 5432 através da subnet privada. O RDS não possui IP público e só aceita conexões originadas do Security Group da EC2, garantindo que o banco de dados nunca seja exposto diretamente à internet.
 
@@ -14,52 +14,54 @@ O acesso externo ao Moodle se dá pela porta 80 do DNS público da EC2 gerado au
 
 ## Diagrama de Arquitetura
 
-                    Internet
-                       │
-                       ▼
-              ┌─────────────────┐
-              │ Internet Gateway │
-              └────────┬────────┘
-                       │
-          ┌────────────▼─────────────────────────────┐
-          │           VPC — 10.0.0.0/16               │
-          │                                           │
-          │  ┌─────────────────────────────────────┐  │
-          │  │  Subnet Pública — 10.0.1.0/24       │  │
-          │  │  us-east-1a                         │  │
-          │  │                                     │  │
-          │  │  ┌──────────────────────────────┐   │  │
-          │  │  │  Security Group EC2           │   │  │
-          │  │  │  Ingresso: TCP 80 (0.0.0.0/0) │   │  │
-          │  │  │  Ingresso: TCP 22 (IP restrito)│   │  │
-          │  │  │                               │   │  │
-          │  │  │  EC2 t3.micro                 │   │  │
-          │  │  │  Amazon Linux 2023            │   │  │
-          │  │  │  Docker + Moodle 4.x          │   │  │
-          │  │  └──────────────┬────────────────┘   │  │
-          │  └─────────────────│─────────────────────┘  │
-          │                   │ PostgreSQL :5432        │
-          │  ┌────────────────▼────────────────────┐  │
-          │  │  Subnet Privada A — 10.0.2.0/24     │  │
-          │  │  us-east-1a                         │  │
-          │  │                                     │  │
-          │  │  ┌──────────────────────────────┐   │  │
-          │  │  │  Security Group RDS           │   │  │
-          │  │  │  Ingresso: TCP 5432           │   │  │
-          │  │  │  Origem: SG EC2 apenas        │   │  │
-          │  │  │                               │   │  │
-          │  │  │  RDS PostgreSQL 15            │   │  │
-          │  │  │  db.t3.micro — 20 GB gp2     │   │  │
-          │  │  │  publicly_accessible = false  │   │  │
-          │  │  └──────────────────────────────┘   │  │
-          │  └─────────────────────────────────────┘  │
-          │                                           │
-          │  ┌─────────────────────────────────────┐  │
-          │  │  Subnet Privada B — 10.0.3.0/24     │  │
-          │  │  us-east-1b (exigida pelo RDS       │  │
-          │  │  Subnet Group — sem instância ativa)│  │
-          │  └─────────────────────────────────────┘  │
-          └───────────────────────────────────────────┘
+```
+                        Internet
+                           │
+                           ▼
+                  ┌─────────────────┐
+                  │ Internet Gateway │
+                  └────────┬────────┘
+                           │
+              ┌────────────▼─────────────────────────────┐
+              │           VPC — 10.0.0.0/16               │
+              │                                           │
+              │  ┌─────────────────────────────────────┐  │
+              │  │  Subnet Pública — 10.0.1.0/24       │  │
+              │  │  us-east-1a                         │  │
+              │  │                                     │  │
+              │  │  ┌──────────────────────────────┐   │  │
+              │  │  │  Security Group EC2           │   │  │
+              │  │  │  Ingresso: TCP 80 (0.0.0.0/0) │   │  │
+              │  │  │  Ingresso: TCP 22 (IP restrito)│   │  │
+              │  │  │                               │   │  │
+              │  │  │  EC2 t3.micro                 │   │  │
+              │  │  │  Amazon Linux 2023            │   │  │
+              │  │  │  Docker + Moodle 4.x          │   │  │
+              │  │  └──────────────┬────────────────┘   │  │
+              │  └─────────────────│─────────────────────┘  │
+              │                   │ PostgreSQL :5432        │
+              │  ┌────────────────▼────────────────────┐  │
+              │  │  Subnet Privada A — 10.0.2.0/24     │  │
+              │  │  us-east-1a                         │  │
+              │  │                                     │  │
+              │  │  ┌──────────────────────────────┐   │  │
+              │  │  │  Security Group RDS           │   │  │
+              │  │  │  Ingresso: TCP 5432           │   │  │
+              │  │  │  Origem: SG EC2 apenas        │   │  │
+              │  │  │                               │   │  │
+              │  │  │  RDS PostgreSQL 15            │   │  │
+              │  │  │  db.t3.micro — 20 GB gp2     │   │  │
+              │  │  │  publicly_accessible = false  │   │  │
+              │  │  └──────────────────────────────┘   │  │
+              │  └─────────────────────────────────────┘  │
+              │                                           │
+              │  ┌─────────────────────────────────────┐  │
+              │  │  Subnet Privada B — 10.0.3.0/24     │  │
+              │  │  us-east-1b (exigida pelo RDS       │  │
+              │  │  Subnet Group — sem instância ativa)│  │
+              │  └─────────────────────────────────────┘  │
+              └───────────────────────────────────────────┘
+```
 
 ---
 
@@ -73,6 +75,7 @@ O acesso externo ao Moodle se dá pela porta 80 do DNS público da EC2 gerado au
 | AMI da EC2 | Amazon Linux 2023 | AMI mantida pela AWS com suporte a Docker via `dnf`; compatível com o `user_data.sh` do projeto |
 | Topologia de rede | 1 subnet pública + 2 privadas | EC2 na subnet pública para acesso HTTP/SSH; RDS nas subnets privadas por segurança; 2 AZs distintas são obrigatórias para o `aws_db_subnet_group` |
 | Acesso IAM na EC2 | LabRole via data source | O AWS Learn Lab não permite criar IAM roles; o `LabInstanceProfile` pré-existente é referenciado via `data "aws_iam_instance_profile"` |
+| Imagem Docker | Build local do Dockerfile | A imagem `bitnami/moodle` foi removida do Docker Hub gratuito; a solução usa o `Dockerfile` do próprio projeto, garantindo consistência com o ambiente local |
 
 ---
 
@@ -111,7 +114,7 @@ O Internet Gateway (`moodle-challenge-igw`) está associado à VPC e é o ponto 
 
 ### Instância EC2
 
-Instância `t3.micro` com AMI Amazon Linux 2023 (mais recente, resolvida via data source). Localizada na subnet pública com IP público automático. Usa o `LabInstanceProfile` via data source para acesso a serviços AWS sem expor credenciais. O `user_data.sh` é injetado via `templatefile()` com as variáveis de conexão do RDS e executa no primeiro boot: instala Docker via `dnf`, instala Docker Compose v2, escreve o `.env` com as credenciais do RDS e sobe o Moodle com `docker compose up -d`.
+Instância `t3.micro` com AMI Amazon Linux 2023 (mais recente, resolvida via data source). Localizada na subnet pública com IP público automático. Volume EBS de 20 GB gp3. Usa o `LabInstanceProfile` via data source para acesso a serviços AWS sem expor credenciais. O `user_data.sh` é injetado via `templatefile()` com as variáveis de conexão do RDS e executa no primeiro boot: instala Docker via `dnf`, instala Docker Compose v2, escreve o `Dockerfile` e o `docker-compose.yml` em `/opt/moodle/`, cria o `.env` com as credenciais do RDS e faz o build e sobe o Moodle com `docker build` e `docker run`.
 
 ### RDS PostgreSQL
 
@@ -149,8 +152,8 @@ Em um ambiente de produção real, as evoluções seriam:
 |---|---|---|
 | EC2 | `t3.micro`, On-Demand, 730h | ~$8,47 |
 | RDS PostgreSQL | `db.t3.micro`, 20 GB gp2, 730h | ~$25,92 |
-| Armazenamento EBS (EC2) | 8 GB gp3 | ~$0,64 |
+| Armazenamento EBS (EC2) | 20 GB gp3 | ~$1,60 |
 | Transferência de dados | 1 GB saída | ~$0,09 |
-| **Total estimado** | | **~$35,12** |
+| **Total estimado** | | **~$36,08** |
 
 > Valores estimados para a região `us-east-1` com uso contínuo (730h/mês). Gere sua estimativa personalizada em [calculator.aws](https://calculator.aws/) e adicione o link aqui.
