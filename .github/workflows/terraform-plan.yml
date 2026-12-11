@@ -50,7 +50,11 @@ jobs:
 
       # Step 6 — Terraform Plan
       - name: Terraform Plan
-        run: terraform plan -no-color -out=tfplan
+        run: |
+          terraform plan -no-color -out=tfplan \
+            -var="db_password=placeholder" \
+            -var="ec2_public_key=placeholder" \
+            -var="ssh_allowed_cidr=0.0.0.0/0"
         working-directory: terraform
 
       # Step 7 — Publicar resumo do plano no job
