@@ -32,3 +32,5 @@ variable "db_name" {
   description = "Nome do banco de dados"
   type        = string
 }
+
+# TODO: Adicione variável para configurar backup_retention_period em ambiente de produção.

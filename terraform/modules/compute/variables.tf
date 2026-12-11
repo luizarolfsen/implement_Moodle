@@ -54,3 +54,5 @@ variable "db_password" {
   type        = string
   sensitive   = true
 }
+
+# TODO: Adicione variável para habilitar monitoramento CloudWatch na EC2 se necessário.

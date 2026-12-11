@@ -33,3 +33,5 @@ resource "aws_db_instance" "main" {
     Name = "${var.project_name}-db"
   }
 }
+
+# TODO: Considere habilitar multi_az = true para alta disponibilidade em produção.

@@ -110,3 +110,5 @@ docker run -d \
   moodle-local
 
 echo "=== Concluido ==="
+
+# TODO: Considere adicionar um health check após o docker run para garantir que o Moodle subiu corretamente.

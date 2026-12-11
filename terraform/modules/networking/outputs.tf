@@ -26,3 +26,5 @@ output "rds_security_group_id" {
   description = "ID do security group do RDS"
   value       = aws_security_group.rds.id
 }
+
+# TODO: Adicione output do CIDR da VPC se necessário para outros módulos ou peering.

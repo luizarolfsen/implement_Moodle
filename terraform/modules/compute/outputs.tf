@@ -11,3 +11,5 @@ output "ec2_instance_id" {
   description = "ID da instância EC2"
   value       = aws_instance.moodle.id
 }
+
+# TODO: Adicione output do IP público se necessário para scripts externos.

@@ -48,3 +48,5 @@ resource "aws_instance" "moodle" {
     Name = "${var.project_name}-ec2"
   }
 }
+
+# TODO: Considere adicionar um ALB e Auto Scaling Group para alta disponibilidade em produção.

@@ -11,3 +11,5 @@ output "rds_port" {
   description = "Porta do RDS"
   value       = aws_db_instance.main.port
 }
+
+# TODO: Adicione output do nome do banco de dados se necessário para outros módulos.

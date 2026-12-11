@@ -31,3 +31,5 @@ module "compute" {
   db_username        = var.db_username
   db_password        = var.db_password
 }
+
+# TODO: Adicione tags globais ou variáveis adicionais conforme necessário para o ambiente de produção.

@@ -132,3 +132,5 @@ resource "aws_security_group" "rds" {
     Name = "${var.project_name}-sg-rds"
   }
 }
+
+# TODO: Considere adicionar NAT Gateway para permitir acesso à internet nas subnets privadas em produção.

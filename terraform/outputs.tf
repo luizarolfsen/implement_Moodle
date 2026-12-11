@@ -16,3 +16,5 @@ output "rds_endpoint" {
   description = "Endpoint de conexão do RDS PostgreSQL"
   value       = module.database.rds_endpoint
 }
+
+# TODO: Adicione outputs adicionais conforme necessário, como rds_port ou ec2_instance_id.

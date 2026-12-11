@@ -47,3 +47,5 @@ variable "db_name" {
   type        = string
   default     = "moodle"
 }
+
+# TODO: Adicione variáveis adicionais conforme necessário, como tags de ambiente ou configurações de Multi-AZ.
